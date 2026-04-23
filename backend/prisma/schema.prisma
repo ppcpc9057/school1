@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// enum Role {
+//   ADMIN
+//   TEACHER
+//   STUDENT
+// }
+
+// enum TaskType {
+//   HOMEWORK
+//   RESEARCH
+//   PROJECT
+//   ACTIVITY
+// }
+
+model School {
+  id          String       @id @default(uuid())
+  name        String
+  address     String?
+  inviteCode  String       @unique @default(cuid())
+  createdAt   DateTime     @default(now())
+  users       User[]
+  classes     Class[]
+  evaluations Evaluation[]
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         String
+  schoolId     String
+  school       School    @relation(fields: [schoolId], references: [id])
+  
+  // For teachers
+  subjects     Subject[] @relation("TeacherSubjects")
+
+  // For students
+  classes      Class[]   @relation("StudentClasses")
+  
+  createdAt    DateTime  @default(now())
+}
+
+model Class {
+  id       String    @id @default(uuid())
+  name     String
+  schoolId String
+  school   School    @relation(fields: [schoolId], references: [id])
+  
+  students User[]    @relation("StudentClasses")
+  subjects Subject[]
+}
+
+model Subject {
+  id        String   @id @default(uuid())
+  name      String
+  classId   String
+  class     Class    @relation(fields: [classId], references: [id])
+  teacherId String
+  teacher   User     @relation("TeacherSubjects", fields: [teacherId], references: [id])
+  
+  lessons   Lesson[]
+  tasks     Task[]
+}
+
+model Lesson {
+  id          String   @id @default(uuid())
+  date        DateTime @default(now())
+  topic       String
+  content     String
+  attachments String?
+  subjectId   String
+  subject     Subject  @relation(fields: [subjectId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  type        String
+  startDate   DateTime
+  dueDate     DateTime
+  subjectId   String
+  subject     Subject  @relation(fields: [subjectId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model Evaluation {
+  id                String   @id @default(uuid())
+  clarityScore      Int
+  organizationScore Int
+  qualityScore      Int
+  comments          String?
+  schoolId          String
+  school            School   @relation(fields: [schoolId], references: [id])
+  createdAt         DateTime @default(now())
+}
